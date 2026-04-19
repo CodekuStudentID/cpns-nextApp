@@ -9,7 +9,10 @@ import {
   ChevronRight, 
   Mail, 
   Phone, 
-  MapPin
+  MapPin,
+  ImageIcon,
+  Clock,
+  ArrowRight
 } from 'lucide-react';
 
 const InstagramIcon = ({ size = 18 }) => (
@@ -34,7 +37,8 @@ const App = () => {
   const [currentPage, setCurrentPage] = useState('home');
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(0);  
+  const [allPosts, setAllPosts] = useState([]);
 
   // Data Slider Hero
   const slides = [
@@ -58,20 +62,19 @@ const App = () => {
     }
   ];
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [slides.length]);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+useEffect(() => {
+  // Fungsi untuk tarik data dari API GET yang sudah kita buat sebelumnya
+  const fetchData = async () => {
+    try {
+      const res = await fetch("/api/posts"); // Memanggil route GET kamu
+      const data = await res.json();
+      setAllPosts(data); // Simpan hasil ke state
+    } catch (err) {
+      console.error("Gagal ambil data:", err);
+    }
+  };
+  fetchData();
+}, []);
 
 const navLinks = [
   { id: 1, name: "About", url: "/about" },
@@ -257,30 +260,107 @@ const navLinks = [
         </div>
       </section>
 
-      {/* Baris Artikel Kategori */}
-      {['CPNS', 'BUMN', 'KARIR'].map((cat, idx) => (
-        <section key={cat} id={cat.toLowerCase()} className={`py-20 overflow-hidden ${idx % 2 === 0 ? 'bg-slate-50' : 'bg-white'}`}>
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="flex justify-between items-end mb-10">
-              <div>
-                <h3 className="text-3xl font-black text-slate-800 mb-2">{cat} Updates</h3>
-                <p className="text-slate-500">Informasi terbaru seputar seleksi {cat} minggu ini.</p>
+{/* --- BARIS ARTIKEL PER KATEGORI --- */}
+{['CPNS', 'BUMN', 'KARIR'].map((cat, idx) => (
+  <section key={cat} id={cat.toLowerCase()} className={`py-24 overflow-hidden ${idx % 2 === 0 ? 'bg-slate-50/50' : 'bg-white'}`}>
+    <div className="max-w-7xl mx-auto px-6">
+      
+      {/* Header Section dengan Aksen Garis */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-4">
+        <div className="relative">
+          <span className="text-blue-600 font-black text-xs uppercase tracking-[0.3em] mb-3 block">Update Terkini</span>
+          <h3 className="text-4xl font-black text-slate-900 tracking-tighter uppercase">{cat} <span className="text-blue-600">Intelligence</span></h3>
+          <div className="absolute -bottom-2 left-0 w-12 h-1 bg-blue-600 rounded-full"></div>
+        </div>
+        <button className="hidden md:flex items-center gap-2 text-slate-400 font-bold text-xs uppercase tracking-widest hover:text-blue-600 transition-all group">
+          Lihat Semua Koleksi <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+        </button>
+      </div>
+      
+      {/* Horizontal Scroll Area */}
+      <div className="flex gap-8 overflow-x-auto pb-10 snap-x no-scrollbar">
+        {allPosts
+          .filter((post) => post.category?.toUpperCase() === cat.toUpperCase())
+          .slice(0, 5)
+          .map((post) => (
+            <div key={post._id} className="min-w-[320px] md:min-w-[380px] group bg-white rounded-[2.5rem] overflow-hidden border border-slate-100 shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 flex flex-col snap-start">
+              
+              {/* Image Section dengan Overlay Gradient */}
+              <div className="relative h-56 overflow-hidden bg-slate-200 flex items-center justify-center">
+                {post.image ? (
+                  <img 
+                    src={post.image} 
+                    alt={post.title} 
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center text-slate-400 opacity-50">
+                    <ImageIcon size={48} strokeWidth={1} />
+                    <span className="text-[10px] mt-2 font-black uppercase tracking-widest">No Preview</span>
+                  </div>
+                )}
+                
+                {/* Badge Category Premium */}
+                <div className="absolute top-5 left-5">
+                  <span className="bg-blue-600/90 backdrop-blur-md text-white text-[9px] font-black uppercase tracking-[0.2em] px-4 py-2 rounded-full shadow-xl">
+                    {post.category || cat}
+                  </span>
+                </div>
               </div>
-              <button className="hidden md:flex items-center gap-2 text-blue-600 font-bold hover:gap-3 transition-all">
-                Lihat Semua <ChevronRight size={20} />
-              </button>
+
+              {/* Content Section */}
+              <div className="p-7 flex flex-col flex-grow">
+                {/* Meta: Date & Reading Time */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="flex items-center gap-1.5 text-slate-400 font-mono text-[10px] uppercase tracking-widest">
+                    <Clock size={12} className="text-blue-500" />
+                    <span>{post.date ? new Date(post.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : 'Baru'}</span>
+                  </div>
+                  <span className="w-1 h-1 rounded-full bg-slate-200"></span>
+                  <span className="text-slate-400 font-mono text-[10px] uppercase tracking-widest">5 Menit Baca</span>
+                </div>
+
+                <h4 className="font-black text-slate-800 text-xl leading-tight mb-4 group-hover:text-blue-600 transition-colors line-clamp-2">
+                  {post.title}
+                </h4>
+
+                {/* Preview Isi Artikel */}
+                <p className="text-slate-500 text-sm leading-relaxed mb-8 line-clamp-3 font-medium">
+                  {post.content && post.content.length > 10 
+                    ? post.content 
+                    : `Persiapan strategis untuk seleksi ${cat} tahun 2026. Pelajari dokumen, ambang batas, dan tips lolos administrasi di sini.`}
+                </p>
+
+                {/* Footer Card: Author & Action */}
+                <div className="mt-auto pt-6 border-t border-slate-50 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-blue-400 flex items-center justify-center text-white text-[10px] font-black shadow-lg shadow-blue-200">
+                      {post.author ? post.author[0].toUpperCase() : 'A'}
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-black text-slate-800 uppercase tracking-tighter leading-none">{post.author || 'Admin Redaksi'}</span>
+                      <span className="text-[9px] text-slate-400 font-medium">Verified Contributor</span>
+                    </div>
+                  </div>
+                  
+                  <a href={`/blog/${post.slug}`} className="bg-slate-50 hover:bg-blue-600 group/btn p-2.5 rounded-xl transition-all">
+                    <ArrowRight size={18} className="text-slate-400 group-hover/btn:text-white transition-colors" />
+                  </a>
+                </div>
+              </div>
+
             </div>
-            
-            <div className="flex gap-6 overflow-x-auto pb-8 snap-x no-scrollbar">
-              {renderArticleCards(cat)}
-            </div>
-            
-            <button className="w-full mt-6 md:hidden py-4 border-2 border-blue-600 text-blue-600 font-bold rounded-2xl">
-              Lihat Semua {cat}
-            </button>
-          </div>
-        </section>
-      ))}
+          ))} 
+      </div>
+
+      {/* Mobile Button dengan Desain Modern */}
+      <button className="w-full mt-4 md:hidden py-5 bg-white border-2 border-slate-100 text-slate-900 font-black text-xs uppercase tracking-[0.2em] rounded-[2rem] shadow-sm active:scale-95 transition-all">
+        Eksplorasi Semua {cat}
+      </button>
+
+    </div>
+  </section>
+))}
 
       {/* Footer */}
       <footer className="bg-slate-900 text-white pt-20">

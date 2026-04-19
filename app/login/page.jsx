@@ -30,7 +30,7 @@ export default function LoginPage() {
       localStorage.setItem("isLogin", "true");
       localStorage.setItem("user", JSON.stringify({ email }));
 
-      router.push("/dashboard");
+      router.push("/dashboard/tables");
     } else {
       setError("Email atau password salah");
     }

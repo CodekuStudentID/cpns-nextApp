@@ -1,38 +1,33 @@
 import clientPromise from "@/lib/mongodb";
 import { NextResponse } from "next/server"; 
 
-/* 1. Menentukan fungsi sebagai API POST (untuk mengirim/membuat data baru) */
-/* 'request' adalah objek yang membawa data kiriman dari frontend/browser */
 export async function POST(request) {
-  
-  /* 2. Menunggu koneksi ke MongoDB siap digunakan */
-  /* clientPromise diambil dari file lib/mongodb.js yang sudah kita buat tadi */
-  const client = await clientPromise;
+  try {
+    const client = await clientPromise;
+    const db = client.db("blog_db");
+    const body = await request.json();
 
-  /* 3. Menentukan database mana yang mau dipakai */
-  /* Di sini kita pilih 'blog_db' yang sudah kamu buat di Compass */
-  const db = client.db("blog_db");
+    // Mapping data dari frontend ke database
+    const res = await db.collection("posts").insertOne({
+      title: body.title,
+      image: body.image,       
+      slug: body.slug,         
+      content: body.content,   
+      author: body.author,     
+      category: body.category, 
+      date: new Date(body.date), // Mengubah string tanggal menjadi format Date object
+      createdAt: new Date()      // Timestamp audit
+    });
 
-  /* 4. Mengambil data mentah dari body request dan mengubahnya jadi objek JSON */
-  /* Ini isinya adalah data yang kamu ketik di form (judul, isi, dll) */
-  const body = await request.json();
+    return NextResponse.json({ 
+      pesan: "Artikel berhasil dipublish!", 
+      id: res.insertedId 
+    }, { status: 201 });
 
-  /* 5. Proses memasukkan data ke dalam collection (tabel) bernama 'posts' */
-  /* insertOne adalah perintah MongoDB untuk menyimpan 1 dokumen saja */
-  const res = await db.collection("posts").insertOne({
-    judul: body.judul,      // Mengambil properti 'judul' dari body
-    isi: body.isi,          // Mengambil properti 'isi' dari body
-    tanggal: new Date()     // Otomatis mencatat waktu saat data disimpan
-  });
-
-  /* 6. Mengirim respon balik ke browser bahwa proses sudah selesai */
-  /* res.insertedId adalah ID unik (ObjectId) yang otomatis dibuat oleh MongoDB */
-  return NextResponse.json({ 
-    pesan: "Berhasil disimpan!", 
-    id: res.insertedId 
-  });
+  } catch (error) {
+    return NextResponse.json({ pesan: "Gagal menyimpan data", error: error.message }, { status: 500 });
+  }
 }
-
 
 export async function GET() {
     try {
